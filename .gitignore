@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.env
+.claude
+.doctrees/
+docs/_sources/
+docs/.buildinfo.bak
+.ruff_cache/
+*.bak
