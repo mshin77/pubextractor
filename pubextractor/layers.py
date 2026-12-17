@@ -147,6 +147,13 @@ def _canonical(field, value):
     return _listed(field, value)
 
 
+def unknown_values(records, codebook):
+    coded = [r for r in records if r.get('value') not in (None, '')
+             and codebook.get(r.get('field'), {}).get('type') in ('category', 'multi_category')]
+    return [{'paper_id': r['paper_id'], 'field': r['field'], 'value': r['value']} for r in coded
+            if not _valid(codebook[r['field']], r['value'])]
+
+
 def _prompt(name, field, pages, paper_id, model):
     choices = json.dumps(field['values']) if field['values'] else ANSWER_KIND[field['type']]
     template = CHOICE.replace('CHOICES', choices.replace('{', '{{').replace('}', '}}'))

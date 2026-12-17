@@ -343,7 +343,7 @@ EFFECT_COLUMNS = ('paper_id', 'es_id', 'table', 'outcome', 'time', 'treatment', 
                   'quote')
 
 METAFOR_COLUMNS = ('study', 'es_id', 'yi', 'vi', 'arm', 'control_id', 'n_t', 'n_c', 'outcome',
-                   'time', 'method', 'status')
+                   'time', 'method', 'status', 'design', 'assignment', 'domain')
 
 
 def effect_rows(effects):
@@ -358,8 +358,11 @@ def effect_rows(effects):
     return [{column: row.get(column) for column in EFFECT_COLUMNS} for row in flat]
 
 
-def to_metafor(effects):
+def to_metafor(effects, wide_rows=()):
     """Rows with ``yi`` and ``vi`` for metafor, one per effect with a variance.
+
+    ``wide_rows`` from ``to_wide`` adds each paper's coded fields as moderator
+    columns; a field named like a metafor column gets the suffix ``_coded``.
 
     Effects without a variance are left out, and a warning names their ``es_id`` values.
 
@@ -370,8 +373,16 @@ def to_metafor(effects):
     if dropped:
         logger.warning('to_metafor dropped %d effect%s without var_g: %s', len(dropped),
                        '' if len(dropped) == 1 else 's', ', '.join(map(str, dropped)))
+    coded, names = {}, {}
+    for row in wide_rows:
+        moderators = {f'{name}_coded' if name in METAFOR_COLUMNS else name: value
+                      for name, value in row.items() if name != 'paper_id'}
+        coded[row['paper_id']] = moderators
+        names.update(dict.fromkeys(moderators))
     return [{'study': e['paper_id'], 'es_id': e['es_id'], 'yi': e['g'], 'vi': e['var_g'],
              'arm': e['treatment'], 'control_id': e['control_id'], 'n_t': e['n_t'],
              'n_c': e['n_c'], 'outcome': e['outcome'], 'time': e['time'],
-             'method': e['method'], 'status': e['status']}
+             'method': e['method'], 'status': e['status'], 'design': e['design'],
+             'assignment': e['assignment'], 'domain': e['domain'],
+             **{name: coded.get(e['paper_id'], {}).get(name) for name in names}}
             for e in effects if e['var_g'] is not None]

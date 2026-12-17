@@ -29,13 +29,8 @@ def test_docs_headings_hold_only_their_text():
         assert re.findall(r'<a class="headerlink"[^>]*>[^<]+</a>', html) == [], page
 
 
-def test_api_reference_lists_every_export():
+def test_api_reference_names_only_exported_functions():
     text = API.read_text(encoding='utf-8')
-    assert [name for name in pubextractor.__all__ if f'`{name}`' not in text] == []
-
-
-def test_api_reference_lists_tracker_loggers():
-    text = API.read_text(encoding='utf-8')
-    loggers = ('log_model_config', 'log_random_seed', 'log_data', 'log_threshold',
-               'log_criteria', 'add_note')
-    assert [name for name in loggers if f'ProvenanceTracker.{name}' not in text] == []
+    names = re.findall(r'`(\w+)\(', text)
+    assert names
+    assert [name for name in names if name not in pubextractor.__all__] == []

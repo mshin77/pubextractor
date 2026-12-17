@@ -52,8 +52,26 @@ def _number(value):
         return np.nan
 
 
+def _choices(value):
+    items = value if isinstance(value, list) else str(value or '').split(';')
+    return {str(item).strip().casefold() for item in items} - {''}
+
+
+def _option_records(records, options):
+    option_rows = []
+    for r in records:
+        rest = {c: v for c, v in r.items() if c != 'status'}
+        chosen = _choices(r.get('value'))
+        option_rows += [{**rest, 'field': f"{r['field']}: {option}",
+                         'value': 'yes' if option in chosen else 'no'}
+                        for option in sorted(options.get(r.get('field'), ()))]
+    return option_rows
+
+
 def _label(value):
-    return 'not_found' if value is None else str(value).strip().casefold()
+    items = value if isinstance(value, list) else str(value).split(';')
+    label = '; '.join(sorted(str(item).strip().casefold() for item in items))
+    return 'not_found' if value is None else label
 
 
 def evaluate(extracted, coded, key=('paper_id', 'field'), tolerance=None):
@@ -61,7 +79,8 @@ def evaluate(extracted, coded, key=('paper_id', 'field'), tolerance=None):
 
     Both are long records; the coder's value is in ``value``. Records pair on
     ``key``, the first record per key counting. A pair agrees when both have no
-    value, when categories match after case and spaces, or when numbers are
+    value, when categories match after case and spaces (multi-choice values as the
+    same choices in any order, a coder writing them as ``a; b``), or when numbers are
     equal after rounding to 2 decimals (within ``tolerance`` when given). A
     field is numeric when every extracted value in it reads as a number (a coded
     value that is not a number then counts as a disagreement): it gets ICC(2,1),
@@ -105,7 +124,13 @@ def evaluate(extracted, coded, key=('paper_id', 'field'), tolerance=None):
                      'agreement': 100 * float(agree) / len(pairs), **stats,
                      'hallucinations': sum(a is not None and b is None for a, b in pairs),
                      'omissions': sum(a is None and b is not None for a, b in pairs)})
-    return rows
+    multi = {r['field'] for r in extracted if isinstance(r.get('value'), list)}
+    options = {name: set() for name in multi}
+    for r in [*extracted, *coded]:
+        options.get(r.get('field'), set()).update(_choices(r.get('value')))
+    option_extracted = _option_records(extracted, options)
+    option_coded = _option_records(coded, options)
+    return rows + (evaluate(option_extracted, option_coded, key=key) if multi else [])
 
 
 def _points(rows):
@@ -130,25 +155,48 @@ def graph_agreement(extracted_rows, manual_rows, y_range=None):
             'missing': len(manual) - len(shared), 'extra': len(found) - len(shared)}
 
 
-def write_coding_sheet(records, path):
+def write_coding_sheet(records, path, codebook=None):
     """Write records as an .xlsx for a second coder: the long columns and an empty ``coded_value``.
 
     Returns the path written.
     """
     openpyxl = _openpyxl()
+    from openpyxl.worksheet.datavalidation import DataValidation
     book = openpyxl.Workbook()
     sheet = book.active
     sheet.title = 'coding'
     sheet.append(list(SHEET_COLUMNS))
-    [_append_text_row(sheet, [v if v is None or isinstance(v, (str, int, float)) else str(v)
-                             for v in row.values()]) for row in to_long(records)]
+    rows = to_long(records)
+    for row in rows:
+        line = ['; '.join(map(str, v)) if isinstance(v, list) else v for v in row.values()]
+        _append_text_row(sheet, [v if v is None or isinstance(v, (str, int, float)) else str(v)
+                                 for v in line])
+    coded_column = openpyxl.utils.get_column_letter(len(SHEET_COLUMNS))
+    categories = {name: field['values'] for name, field in (codebook or {}).items()
+                  if field['type'] == 'category' and any(row['field'] == name for row in rows)}
+    lists = book.create_sheet('codebook')
+    lists.sheet_state = 'hidden'
+    for number, (name, values) in enumerate(categories.items(), start=1):
+        _append_text_row(lists, [name, *values])
+        last_column = openpyxl.utils.get_column_letter(len(values) + 1)
+        cells = [f'{coded_column}{line}' for line, row in enumerate(rows, start=2)
+                 if row['field'] == name]
+        rule = DataValidation(type='list', formula1=f'codebook!$B${number}:${last_column}${number}',
+                              allow_blank=True, showErrorMessage=True,
+                              error=f'Pick a {name} value from the codebook list.',
+                              sqref=' '.join(cells))
+        sheet.add_data_validation(rule)
     sheet.freeze_panes = 'A2'
     book.save(path)
     return path
 
 
 def read_coding_sheet(path):
-    """Coded records from a filled coding sheet, with the coder's ``coded_value`` as ``value``."""
+    """Coded records from a filled coding sheet, with the coder's ``coded_value`` as ``value``.
+
+    The extraction's ``status`` is left out, so two coders' sheets compare on
+    their own values: ``evaluate(read_coding_sheet(first), read_coding_sheet(second))``.
+    """
     book = _openpyxl().load_workbook(path, read_only=True, data_only=True)
     lines = list(book.worksheets[0].iter_rows(values_only=True))
     book.close()
@@ -157,5 +205,18 @@ def read_coding_sheet(path):
     if missing:
         raise ValueError(f"coding sheet is missing columns: {', '.join(missing)}")
     rows = [dict(zip(lines[0], line)) for line in lines[1:] if any(v is not None for v in line)]
-    return [{**{c: v for c, v in row.items() if c != 'coded_value'}, 'value': row.get('coded_value')}
-            for row in rows]
+    return [{**{c: v for c, v in row.items() if c not in ('coded_value', 'status')},
+             'value': row.get('coded_value')} for row in rows]
+
+
+def disagreements(first, second, key=('paper_id', 'field')):
+    firsts, seconds = {}, {}
+    for r in first:
+        firsts.setdefault(tuple(r.get(c) for c in key), None if r.get('value') in EMPTY else r['value'])
+    for r in second:
+        seconds.setdefault(tuple(r.get(c) for c in key), None if r.get('value') in EMPTY else r['value'])
+    shared = [k for k in firsts if k in seconds]
+    same_number = [np.round(_number(firsts[k]), 2) == np.round(_number(seconds[k]), 2) for k in shared]
+    return [{**dict(zip(key, k)), 'first': firsts[k], 'second': seconds[k]}
+            for k, number in zip(shared, same_number)
+            if not number and _label(firsts[k]) != _label(seconds[k])]

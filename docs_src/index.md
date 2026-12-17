@@ -36,7 +36,7 @@ run_app()
 
 ## Citation
 
-- Shin, M. (2026). *pubextractor: Data extraction for systematic reviews and meta-analyses* (Python package version 0.1.3) \[Computer software\]. <a href="https://github.com/mshin77/pubextractor">https://github.com/mshin77/pubextractor</a>
+- Shin, M. (2026). *pubextractor: Data extraction for systematic reviews and meta-analyses* (Python package version 0.1.4) \[Computer software\]. <a href="https://github.com/mshin77/pubextractor">https://github.com/mshin77/pubextractor</a>
 - Shin, M. (2026). *pubextractor: Data extraction for systematic reviews and meta-analyses* \[Web application\]. <a href="https://www.pubextractor.org">https://www.pubextractor.org</a>
 
 ```{toctree}

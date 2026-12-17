@@ -64,8 +64,8 @@ rows = to_long(records)
 `build_comparisons(records)`, `effect_sizes(comparisons)`
 : Treatment and control comparisons and their effect sizes.
 
-`to_metafor(effects)`
-: Effect sizes ready for meta-analysis in R.
+`to_metafor(effects, wide_rows)`
+: Effect sizes ready for meta-analysis in R, with each paper's coded fields as moderators.
 
 ## Figures
 
@@ -100,7 +100,18 @@ rows = to_long(records)
 ## Agreement
 
 `evaluate(extracted, coded)`, `kappa(a, b)`, `icc(ratings)`
-: Agreement between extraction and human coding.
+: Agreement between extraction and human coding; multi-choice values agree when they hold the same choices in any order.
+  For two coders, such as two Quality Assessment raters, compare their sheets:
+  `evaluate(read_coding_sheet(first), read_coding_sheet(second))` gives agreement and kappa per field;
+  `hallucinations` and `omissions` then mean values only the first or only the second coder gave.
+  A multi-choice field gets an exact-set row, then one row per option (`tools: tablet`) with agreement
+  and kappa on whether each coder chose it (Liu & Sun, 2023).
 
-`write_coding_sheet(records, path)`, `read_coding_sheet(path)`
-: Coding sheets for a second coder.
+`disagreements(first, second)`
+: The paper, field, and both values wherever two coders differ, for the consensus meeting.
+
+`write_coding_sheet(records, path, codebook)`, `read_coding_sheet(path)`
+: Coding sheets for a second coder; with a codebook, each category field gets a dropdown of its values.
+
+`unknown_values(records, codebook)`
+: Category values that are not exactly one of the codebook values, such as `High` for `high`.

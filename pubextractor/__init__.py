@@ -6,7 +6,7 @@ semantic scores, and language models, and checks per paper where its text
 may be processed.
 """
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 __author__ = "Mikyung Shin"
 __license__ = "MIT"
 
@@ -64,6 +64,7 @@ from .effectsize import (
 )
 from .evaluate import (
     AGREEMENT_COLUMNS,
+    disagreements,
     evaluate,
     graph_agreement,
     icc,
@@ -113,7 +114,7 @@ from .image_tables import (
     read_table_image,
     table_image,
 )
-from .layers import extract_values
+from .layers import extract_values, unknown_values
 from .licensing import check_llm_use, is_local_endpoint
 from .output import to_long, to_wide, write_csv
 from .provenance import ProvenanceTracker, compare_provenances, load_provenance, log_human
@@ -156,7 +157,7 @@ __all__ = [
     'read_docx', 'read_docx_images', 'read_pdf_tables',
     'load_codebook', 'import_extraction_schema', 'read_codebook_table', 'write_codebook_table',
     'find_statistics',
-    'extract_values', 'to_long', 'to_wide', 'write_csv',
+    'extract_values', 'unknown_values', 'to_long', 'to_wide', 'write_csv',
     'read_tables', 'read_document', 'table_grid', 'table_pages', 'read_header', 'parse_cell', 'header_n',
     'STAT_ROLES', 'GROUP_ROLES', 'map_headers', 'find_groups', 'extract_table_values',
     'text_statistics', 'text_arm_n', 'text_total_n', 'build_comparisons', 'suggest_roles', 'METHODS', 'compute_effect', 'effect_sizes',
@@ -170,7 +171,7 @@ __all__ = [
     'figure_type', 'read_bars', 'read_forest', 'read_scatter', 'read_flow', 'FIGURE_TYPES',
     'ERROR_BARS', 'DESIGN_TYPES', 'suggest_design', 'suggest_assignment', 'suggest_scd_design', 'suggest_goal',
     'suggest_outcome_type', 'suggest_constructs', 'suggest_mapping', 'method_text',
-    'evaluate', 'graph_agreement', 'kappa', 'icc', 'AGREEMENT_COLUMNS',
+    'evaluate', 'disagreements', 'graph_agreement', 'kappa', 'icc', 'AGREEMENT_COLUMNS',
     'write_coding_sheet', 'read_coding_sheet',
 ]
 

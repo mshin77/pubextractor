@@ -1,3 +1,8 @@
+# pubextractor 0.1.4
+
+- Compares multi-choice answers in any order and per choice, and lists where two coders disagree.
+- Offers codebook dropdowns in the coding sheet and adds coded moderators to the metafor export.
+
 # pubextractor 0.1.3
 
 - Clarifies review results and makes copyright checks optional.

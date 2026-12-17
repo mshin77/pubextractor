@@ -405,6 +405,21 @@ class TestExports:
         assert rows[0]['vi'] == approx(found[0]['var_g'])
         assert all(LIMITS['shared'] in e['limits'] for e in found)
 
+    def test_metafor_rows_carry_design_and_coded_fields(self):
+        found = effect(WWC, design='rct')
+        plain = to_metafor([found])[0]
+        assert values(plain, 'design', 'assignment', 'domain') == ('rct', 'individual',
+                                                                  'achievement')
+        wide = [{'paper_id': 'S01', 'quality': 'high', 'design': 'RCT', 'grade_band': 'K-2'},
+                {'paper_id': 'S02', 'quality': 'low', 'setting': 'school'}]
+        row = to_metafor([found], wide)[0]
+        assert list(row) == list(METAFOR_COLUMNS) + ['quality', 'design_coded', 'grade_band',
+                                                     'setting']
+        assert values(row, 'design', 'design_coded', 'quality', 'grade_band', 'setting') == (
+            'rct', 'RCT', 'high', 'K-2', None)
+        unmatched = to_metafor([found], [{'paper_id': 'S02', 'quality': 'low'}])[0]
+        assert unmatched['quality'] is None and unmatched['yi'] == plain['yi']
+
     def test_override_and_missing_variance_in_exports(self):
         cluster = dict(allow_did=True, design='qed', assignment='cluster', clusters=4)
         empty = effect(DID, **cluster)

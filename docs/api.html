@@ -484,7 +484,7 @@ a function is for and how to call it.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">build_comparisons(records)</span></code>, <code class="docutils literal notranslate"><span class="pre">effect_sizes(comparisons)</span></code></dt><dd><p>Treatment and control comparisons and their effect sizes.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">to_metafor(effects)</span></code></dt><dd><p>Effect sizes ready for meta-analysis in R.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">to_metafor(effects,</span> <span class="pre">wide_rows)</span></code></dt><dd><p>Effect sizes ready for meta-analysis in R, with each paper’s coded fields as moderators.</p>
 </dd>
 </dl>
 </section>
@@ -522,9 +522,18 @@ a function is for and how to call it.</p>
 <section id="agreement">
 <h2>Agreement<a class="headerlink" href="#agreement" title="Link to this heading"></a></h2>
 <dl class="simple myst">
-<dt><code class="docutils literal notranslate"><span class="pre">evaluate(extracted,</span> <span class="pre">coded)</span></code>, <code class="docutils literal notranslate"><span class="pre">kappa(a,</span> <span class="pre">b)</span></code>, <code class="docutils literal notranslate"><span class="pre">icc(ratings)</span></code></dt><dd><p>Agreement between extraction and human coding.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">evaluate(extracted,</span> <span class="pre">coded)</span></code>, <code class="docutils literal notranslate"><span class="pre">kappa(a,</span> <span class="pre">b)</span></code>, <code class="docutils literal notranslate"><span class="pre">icc(ratings)</span></code></dt><dd><p>Agreement between extraction and human coding; multi-choice values agree when they hold the same choices in any order.
+For two coders, such as two Quality Assessment raters, compare their sheets:
+<code class="docutils literal notranslate"><span class="pre">evaluate(read_coding_sheet(first),</span> <span class="pre">read_coding_sheet(second))</span></code> gives agreement and kappa per field;
+<code class="docutils literal notranslate"><span class="pre">hallucinations</span></code> and <code class="docutils literal notranslate"><span class="pre">omissions</span></code> then mean values only the first or only the second coder gave.
+A multi-choice field gets an exact-set row, then one row per option (<code class="docutils literal notranslate"><span class="pre">tools:</span> <span class="pre">tablet</span></code>) with agreement
+and kappa on whether each coder chose it (Liu &amp; Sun, 2023).</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">write_coding_sheet(records,</span> <span class="pre">path)</span></code>, <code class="docutils literal notranslate"><span class="pre">read_coding_sheet(path)</span></code></dt><dd><p>Coding sheets for a second coder.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">disagreements(first,</span> <span class="pre">second)</span></code></dt><dd><p>The paper, field, and both values wherever two coders differ, for the consensus meeting.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">write_coding_sheet(records,</span> <span class="pre">path,</span> <span class="pre">codebook)</span></code>, <code class="docutils literal notranslate"><span class="pre">read_coding_sheet(path)</span></code></dt><dd><p>Coding sheets for a second coder; with a codebook, each category field gets a dropdown of its values.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">unknown_values(records,</span> <span class="pre">codebook)</span></code></dt><dd><p>Category values that are not exactly one of the codebook values, such as <code class="docutils literal notranslate"><span class="pre">High</span></code> for <code class="docutils literal notranslate"><span class="pre">high</span></code>.</p>
 </dd>
 </dl>
 </section>

@@ -1547,7 +1547,7 @@ export_page = _pane(
         _export_item('dl_long', 'Long table', 'One row per value, with page, section, and quote.'),
         _export_item('dl_wide', 'Wide table', 'One row per paper, one column per field.'),
         _export_item('dl_effects', 'Effect rows', 'g, variance, method, and checks per comparison.'),
-        _export_item('dl_metafor', 'metafor', 'yi and vi per effect, for metafor::rma.'),
+        _export_item('dl_metafor', 'metafor', 'yi, vi, and coded moderators per effect, for metafor::rma.'),
         _export_item('dl_scdbayes', 'scdbayes', 'One row per graph point, for scdbayes.'),
         _export_item('dl_matrices', 'Correlation matrices',
                      'One CSV per study over the constructs, and n.csv, zipped.'),
@@ -3087,7 +3087,11 @@ def server(input, output, session):
 
     @render.download(filename='pubextractor-metafor.csv')
     def dl_metafor():
-        return _saved(px.to_metafor(effects()), 'pubextractor-metafor.csv', px.METAFOR_COLUMNS)
+        moderators = {name for name, field in (codebook() or {}).items() if field['type'] != 'text'}
+        coded = px.to_wide([record for record in current()
+                            if record['field'] in moderators and not is_table_record(record)])
+        return _saved(px.to_metafor(effects(), coded), 'pubextractor-metafor.csv',
+                      px.METAFOR_COLUMNS)
 
     @render.download(filename='pubextractor-scdbayes.csv')
     def dl_scdbayes():
@@ -3150,7 +3154,8 @@ def server(input, output, session):
     @render.download(filename='coding-sheet.xlsx')
     def dl_coding():
         rows = current()
-        path = px.write_coding_sheet(rows, Path(tempfile.mkdtemp()) / 'coding-sheet.xlsx')
+        path = px.write_coding_sheet(rows, Path(tempfile.mkdtemp()) / 'coding-sheet.xlsx',
+                                     codebook())
         notify(saved_message('coding-sheet.xlsx', len(rows)))
         return str(path)
 
@@ -3168,8 +3173,13 @@ def server(input, output, session):
     @guarded('Reading the decisions')
     def _decisions():
         upload = input.decisions_file()[0]
-        updated, steps = px.apply_decisions(records(), px.read_decisions(upload['datapath']),
-                                            log['tracker'])
+        decisions = px.read_decisions(upload['datapath'])
+        corrections = [d for d in decisions if d['action'] == 'correct']
+        unknown = px.unknown_values(corrections, codebook() or {})
+        if unknown:
+            listed = ', '.join(f"{u['paper_id']} {u['field']} = {u['value']}" for u in unknown)
+            raise ValueError(f"values not in the codebook, nothing applied: {listed}")
+        updated, steps = px.apply_decisions(records(), decisions, log['tracker'])
         records.set(updated)
         runs.set(runs() + 1)
         notify(f"Applied {_plural(len(steps), 'decision')} from {upload['name']}")
